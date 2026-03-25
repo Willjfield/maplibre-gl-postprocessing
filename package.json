@@ -1,0 +1,22 @@
+{
+  "name": "maplibre-gl-postprocessing",
+  "version": "0.1.0",
+  "description": "Extensible postprocessing plugin for maplibre-gl-js.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "maplibre-gl": "^5.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}
