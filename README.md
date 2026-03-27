@@ -162,6 +162,105 @@ Definition fields:
 - `uniforms?: Record<string, number | number[]>`
 - `pingPong?: boolean` (reserved for advanced workflows)
 
+## `withResizeUniform(pass, uniformName?)`
+
+Wraps a pass so `resize` keeps a `vec2` uniform in sync with the canvas size (default name `u_resolution`). Use this for shaders that sample in pixel space (blur, FXAA, pixelate, etc.), same idea as the built-in FXAA pass.
+
+## Preset registry (`applyPostprocessingPreset`, `createPresetRegistry`)
+
+Map **app style keys** (or any string id) to which passes are on, without inlining shaders in the app shell.
+
+- Define the full pass list once (`knownPassIds` — every pass you registered on the plugin).
+- Define `presets[styleId].enabledPassIds`.
+- Call `applyPostprocessingPreset` when the active style changes; passes **not** listed for that style are **disabled** (among `knownPassIds` only).
+
+```ts
+import {
+  applyPostprocessingPreset,
+  builtInPasses,
+  createPostprocessingPlugin,
+} from "maplibre-gl-postprocessing";
+
+const KNOWN_PASS_IDS = ["fxaa", "vignette", "colorGrade"] as const;
+
+const POSTPROCESSING_BY_STYLE_ID = {
+  minimal: { enabledPassIds: ["vignette"] },
+  full: { enabledPassIds: ["fxaa", "vignette", "colorGrade"] },
+} as const;
+
+const plugin = createPostprocessingPlugin({
+  customPasses: [builtInPasses.fxaa(), builtInPasses.vignette(), builtInPasses.colorGrade()],
+  passes: KNOWN_PASS_IDS.map((id) => ({ id, enabled: false })),
+});
+
+function onAppStyleChange(styleId: keyof typeof POSTPROCESSING_BY_STYLE_ID) {
+  applyPostprocessingPreset(plugin, {
+    styleId,
+    knownPassIds: KNOWN_PASS_IDS,
+    presets: POSTPROCESSING_BY_STYLE_ID,
+    onUnknownStyle: "disable-all", // optional: disable all known passes if style missing
+  });
+}
+```
+
+**`createPresetRegistry`** bundles `knownPassIds` + `presets` so you can call `registry.apply(plugin, styleId)` (optional `defaultOnUnknownStyle` on the registry).
+
+## `createMapShaderPlugin(options)`
+
+Single factory that builds **one** `createPostprocessingPlugin` from:
+
+- `knownPassIds` — order of passes in the pipeline
+- `passFactories` — `Record<passId, () => PostPass>` (your modular per-pass factories)
+- `presets` + `initialStyleId` — who starts enabled
+
+Then switch styles with `applyPostprocessingPreset` / `registry.apply` as usual.
+
+```ts
+import {
+  createMapShaderPlugin,
+  applyPostprocessingPreset,
+  builtInPasses,
+} from "maplibre-gl-postprocessing";
+
+const KNOWN = ["fxaa", "vignette"] as const;
+
+const plugin = createMapShaderPlugin({
+  initialStyleId: "a",
+  knownPassIds: KNOWN,
+  presets: {
+    a: { enabledPassIds: ["vignette"] },
+    b: { enabledPassIds: ["fxaa", "vignette"] },
+  },
+  passFactories: {
+    fxaa: () => builtInPasses.fxaa(),
+    vignette: () => builtInPasses.vignette(),
+  },
+});
+
+applyPostprocessingPreset(plugin, {
+  styleId: "b",
+  knownPassIds: KNOWN,
+  presets: {
+    a: { enabledPassIds: ["vignette"] },
+    b: { enabledPassIds: ["fxaa", "vignette"] },
+  },
+});
+```
+
+## Built-in fragment sources (advanced)
+
+The package also exports the embedded GLSL strings used by built-ins (for tooling or custom wrappers):
+
+- `fxaaFragmentSource`
+- `vignetteFragmentSource`
+- `colorGradeFragmentSource`
+
+## GLSL in `.frag` files (this package)
+
+Core shaders live under `src/shaders/*.frag`. **`npm run build`** runs `scripts/embed-shaders.mjs`, which generates `src/shaders/embedded.ts`, then `tsc` compiles. Consumers of the **npm package** do not need Vite; the strings are already in `dist/`.
+
+For **your** app, see [examples/pixelate/README.md](examples/pixelate/README.md) (Vite `?raw`, webpack, or paste inline).
+
 ---
 
 ## Creating a Custom Shader Pass (Gaussian Blur)

@@ -27,7 +27,7 @@ export function createGaussianBlurPass(id = "gaussianBlur") {
     id,
     fragmentSource: GAUSSIAN_BLUR_FRAGMENT_SHADER,
     uniforms: {
-      u_resolution: [1, 1],
+      u_resolution: [2,2],
       u_direction: [1, 0],
       u_radius: 1.0,
     },

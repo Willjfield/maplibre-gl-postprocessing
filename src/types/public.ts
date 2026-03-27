@@ -36,6 +36,48 @@ export interface PostPass {
   setUniform?(name: string, value: UniformValue): void;
 }
 
+/** Factory that builds a pass instance (used by presets and `createMapShaderPlugin`). */
+export type PostPassFactory = () => PostPass;
+
+/** Which passes are enabled for a given app style / map key. */
+export interface PostprocessingStylePreset {
+  enabledPassIds: readonly PostPassId[];
+}
+
+export type UnknownStyleBehavior = "throw" | "disable-all";
+
+export interface ApplyPostprocessingPresetOptions {
+  styleId: string;
+  knownPassIds: readonly PostPassId[];
+  presets: Readonly<Record<string, PostprocessingStylePreset>>;
+  /** When `styleId` is missing from `presets`. Default: `"throw"`. */
+  onUnknownStyle?: UnknownStyleBehavior;
+}
+
+export interface PresetRegistryConfig<T extends string = string> {
+  knownPassIds: readonly PostPassId[];
+  presets: Readonly<Record<T, PostprocessingStylePreset>>;
+  defaultOnUnknownStyle?: UnknownStyleBehavior;
+}
+
+export interface PresetRegistry<T extends string = string> {
+  readonly knownPassIds: readonly PostPassId[];
+  readonly presets: Readonly<Record<T, PostprocessingStylePreset>>;
+  apply(
+    plugin: PostprocessingPlugin,
+    styleId: T,
+    options?: { onUnknownStyle?: UnknownStyleBehavior },
+  ): void;
+}
+
+export interface CreateMapShaderPluginOptions {
+  initialStyleId: string;
+  knownPassIds: readonly PostPassId[];
+  presets: Readonly<Record<string, PostprocessingStylePreset>>;
+  passFactories: Readonly<Record<string, PostPassFactory>>;
+  pluginOptions?: Omit<CreatePluginOptions, "customPasses" | "passes">;
+}
+
 export interface ShaderPassDefinition {
   id: PostPassId;
   vertexSource?: string;

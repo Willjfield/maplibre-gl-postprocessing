@@ -10,8 +10,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "embed-shaders": "node scripts/embed-shaders.mjs",
+    "build": "npm run embed-shaders && tsc -p tsconfig.json",
+    "typecheck": "npm run embed-shaders && tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
     "maplibre-gl": "^5.0.0"
